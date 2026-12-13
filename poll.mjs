@@ -1,40 +1,30 @@
 // Harry's Chamber date poller.
-// Reads the watch list and device tokens from Realtime Database with an admin
-// access token, asks TMDB for each title's current date, and sends one FCM
-// notification per title whose date changed. One line summary at the end.
+// Uses the Firebase Admin SDK with Application Default Credentials, which the
+// workflow gets from Workload Identity Federation. No service account key.
+// Reads /watch and /tokens, asks TMDB for each title's current date, sends one
+// FCM notification per title whose date changed, then rewrites snapshot.json.
 
-const DB = "https://harrys-chamber-default-rtdb.firebaseio.com";
+import { readFile, writeFile } from "node:fs/promises";
+import { initializeApp, applicationDefault } from "firebase-admin/app";
+import { getDatabase } from "firebase-admin/database";
+import { getMessaging } from "firebase-admin/messaging";
+
 const PROJECT = "harrys-chamber";
+const DB_URL = "https://harrys-chamber-default-rtdb.firebaseio.com";
 const APP = "https://elchwehii.github.io/Movie-Tracker-9.0/";
-const GCP = process.env.GCP_TOKEN;
 const TMDB = process.env.TMDB_TOKEN;
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const ORDER = ["EG","SA","AE","KW","QA","BH","OM","JO","US"];
 
-if (!GCP || !TMDB) {
-  console.log("summary: missing credentials (GCP_TOKEN or TMDB_TOKEN) — nothing done");
+if (!TMDB) {
+  console.log("summary: missing TMDB_TOKEN — nothing done");
   process.exit(1);
 }
 
-const H = () => ({ Authorization: `Bearer ${GCP}` });
-const q = (p) => fetch(`${DB}${p}.json`, { headers: H() });
+initializeApp({ credential: applicationDefault(), databaseURL: DB_URL });
+const db = getDatabase();
 
-async function readTree(path) {
-  const r = await q(path);
-  if (!r.ok) throw new Error(`db read ${path}: ${r.status} ${(await r.text()).slice(0, 120)}`);
-  return (await r.json()) || {};
-}
-
-async function deleteToken(key) {
-  await fetch(`${DB}/tokens/${encodeURIComponent(key)}.json`, { method: "DELETE", headers: H() }).catch(() => {});
-}
-
-function pretty(d) {
-  const y = d.slice(0, 4), m = +d.slice(5, 7), day = +d.slice(8, 10);
-  return `${day} ${MONTHS[m - 1]} ${y}`;
-}
-
-// Same rule the app uses: Egypt first, then the first Arab market with a date, then the US.
-const ORDER = ["EG", "SA", "AE", "KW", "QA", "BH", "OM", "JO", "US"];
+const pretty = (d) => `${+d.slice(8, 10)} ${MONTHS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
 
 async function tmdb(path) {
   const r = await fetch(`https://api.themoviedb.org/3${path}`, {
@@ -66,8 +56,7 @@ async function currentDate(id) {
   const season = /^S(\d+)s(\d+)$/.exec(id);
   if (season) {
     try {
-      const j = await tmdb(`/tv/${season[1]}/season/${season[2]}`);
-      return (j.air_date || "").slice(0, 10);
+      return ((await tmdb(`/tv/${season[1]}/season/${season[2]}`)).air_date || "").slice(0, 10);
     } catch (e) {
       return "";
     }
@@ -75,8 +64,7 @@ async function currentDate(id) {
   if (id[0] === "F") return movieDate(id.slice(1));
   if (id[0] === "S") {
     try {
-      const j = await tmdb(`/tv/${id.slice(1)}`);
-      return (j.first_air_date || "").slice(0, 10);
+      return ((await tmdb(`/tv/${id.slice(1)}`)).first_air_date || "").slice(0, 10);
     } catch (e) {
       return "";
     }
@@ -84,28 +72,12 @@ async function currentDate(id) {
   return "";
 }
 
-async function send(token, name, date, id) {
-  const title = `Date changed: ${name}`;
-  const body = `New date: ${pretty(date)}`;
-  const url = `${APP}#a-up`;
-  const r = await fetch(`https://fcm.googleapis.com/v1/projects/${PROJECT}/messages:send`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${GCP}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      message: {
-        token,
-        notification: { title, body },
-        data: { title, body, id, date, url },
-        webpush: { headers: { Urgency: "high", TTL: "86400" }, fcm_options: { link: url } },
-      },
-    }),
-  });
-  const text = await r.text();
-  return { ok: r.ok, status: r.status, text };
-}
-
 const main = async () => {
-  const [watch, tokens] = await Promise.all([readTree("/watch"), readTree("/tokens")]);
+  const [watch, tokens] = await Promise.all([
+    db.ref("watch").get().then((s) => s.val() || {}),
+    db.ref("tokens").get().then((s) => s.val() || {}),
+  ]);
+
   const ids = Object.keys(watch).filter((id) => watch[id] && typeof watch[id] === "object");
   const tokenList = Object.entries(tokens)
     .map(([key, v]) => ({ key, token: (v && v.token) || key }))
@@ -113,7 +85,7 @@ const main = async () => {
 
   let snapshot = {};
   try {
-    snapshot = JSON.parse(await (await import("node:fs/promises")).readFile("snapshot.json", "utf8"));
+    snapshot = JSON.parse(await readFile("snapshot.json", "utf8"));
   } catch (e) {
     snapshot = {};
   }
@@ -132,27 +104,34 @@ const main = async () => {
   const dead = [];
   for (const c of changes) {
     for (const t of tokenList) {
+      const title = `Date changed: ${c.name}`;
+      const body = `New date: ${pretty(c.to)}`;
+      const url = `${APP}#a-up`;
       try {
-        const res = await send(t.token, c.name, c.to, c.id);
-        if (res.ok) sent++;
-        else {
-          failed++;
-          console.log(`fcm ${res.status} for ${t.key.slice(0, 12)}…: ${res.text.slice(0, 160)}`);
-          if (res.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(res.text)) dead.push(t.key);
-        }
+        const name = await getMessaging().send({
+          token: t.token,
+          notification: { title, body },
+          data: { title, body, id: c.id, date: c.to, url },
+          webpush: { headers: { Urgency: "high", TTL: "86400" }, fcmOptions: { link: url } },
+        });
+        sent++;
+        console.log(`fcm ok ${name}`);
       } catch (e) {
         failed++;
-        console.log(`fcm error: ${String(e).slice(0, 160)}`);
+        const code = (e && (e.code || e.errorInfo && e.errorInfo.code)) || "";
+        console.log(`fcm failed ${code} ${String(e.message || e).slice(0, 160)}`);
+        if (/UNREGISTERED|INVALID_ARGUMENT|NOT_FOUND/.test(String(code) + String(e.message))) dead.push(t.key);
       }
     }
     console.log(`changed ${c.id} "${c.name}": ${c.from} -> ${c.to}`);
   }
-  for (const k of [...new Set(dead)]) await deleteToken(k);
+  for (const k of [...new Set(dead)]) {
+    await db.ref(`tokens/${k}`).remove().catch(() => {});
+  }
 
-  const fs = await import("node:fs/promises");
   const ordered = {};
   for (const k of Object.keys(next).sort()) ordered[k] = next[k];
-  await fs.writeFile("snapshot.json", JSON.stringify(ordered, null, 1) + "\n");
+  await writeFile("snapshot.json", JSON.stringify(ordered, null, 1) + "\n");
 
   console.log(
     `summary: watch=${ids.length} tokens=${tokenList.length} changes=${changes.length} sent=${sent} failed=${failed}` +
@@ -161,6 +140,6 @@ const main = async () => {
 };
 
 main().catch((e) => {
-  console.log(`summary: failed — ${String(e).slice(0, 200)}`);
+  console.log(`summary: failed — ${String(e && (e.stack || e.message || e)).slice(0, 400)}`);
   process.exit(1);
 });
