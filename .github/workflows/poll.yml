@@ -31,20 +31,6 @@ jobs:
         with:
           node-version: 20
 
-      - name: Diagnose token
-        env:
-          GCP_TOKEN: ${{ steps.auth.outputs.access_token }}
-        run: |
-          echo "token length: ${#GCP_TOKEN}"
-          curl -s "https://oauth2.googleapis.com/tokeninfo?access_token=$GCP_TOKEN" | head -c 400
-          echo
-          echo -n "rtdb query param: "
-          curl -s -o /dev/null -w "%{http_code}\n" "https://harrys-chamber-default-rtdb.firebaseio.com/watch.json?access_token=$GCP_TOKEN"
-          echo -n "rtdb bearer: "
-          curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $GCP_TOKEN" "https://harrys-chamber-default-rtdb.firebaseio.com/watch.json"
-          echo -n "rtdb auth= param: "
-          curl -s -o /dev/null -w "%{http_code}\n" "https://harrys-chamber-default-rtdb.firebaseio.com/watch.json?auth=$GCP_TOKEN"
-
       - name: Poll
         env:
           GCP_TOKEN: ${{ steps.auth.outputs.access_token }}
