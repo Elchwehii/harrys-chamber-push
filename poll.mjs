@@ -27,11 +27,12 @@ async function readTree(path) {
   return (await r.json()) || {};
 }
 
+let tmdbStatus = 0;
 async function tmdb(path) {
   const r = await fetch(`https://api.themoviedb.org/3${path}`, {
     headers: { Authorization: `Bearer ${TMDB}`, accept: "application/json" },
   });
-  if (!r.ok) throw new Error(`tmdb ${path}: ${r.status}`);
+  if (!r.ok) { tmdbStatus = r.status; throw new Error(`tmdb ${path}: ${r.status}`); }
   return r.json();
 }
 
@@ -147,7 +148,7 @@ const main = async () => {
 
   await writeFile(
     "last-run.json",
-    JSON.stringify({ at: new Date().toISOString(), watch: ids.length, tokens: tokenList.length, changes: changes.length, sent, failed, noDate }, null, 1) + "\n"
+    JSON.stringify({ at: new Date().toISOString(), watch: ids.length, tokens: tokenList.length, changes: changes.length, sent, failed, noDate, tmdbStatus }, null, 1) + "\n"
   );
   console.log(
     `summary: watch=${ids.length} tokens=${tokenList.length} changes=${changes.length} sent=${sent} failed=${failed} noDate=${noDate}` +
