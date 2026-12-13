@@ -22,7 +22,7 @@ if (!GCP || !TMDB) {
 const pretty = (d) => `${+d.slice(8, 10)} ${MONTHS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
 
 async function readTree(path) {
-  const r = await fetch(`${DB}${path}.json?access_token=${encodeURIComponent(GCP)}`);
+  const r = await fetch(`${DB}${path}.json`);
   if (!r.ok) throw new Error(`db read ${path}: ${r.status} ${(await r.text()).slice(0, 120)}`);
   return (await r.json()) || {};
 }
@@ -93,7 +93,7 @@ async function send(token, name, date, id) {
 }
 
 const main = async () => {
-  const [watch, tokens] = await Promise.all([readTree("/watch"), readTree("/tokens")]);
+  const [watch, tokens] = await Promise.all([readTree("/h/q7m2xv9kd4ph/watch"), readTree("/h/q7m2xv9kd4ph/tokens")]);
   const ids = Object.keys(watch).filter((id) => watch[id] && typeof watch[id] === "object");
   const tokenList = Object.entries(tokens)
     .map(([key, v]) => ({ key, token: (v && v.token) || key }))
@@ -137,7 +137,7 @@ const main = async () => {
     console.log(`changed ${c.id} "${c.name}": ${c.from} -> ${c.to}`);
   }
   for (const k of [...new Set(dead)]) {
-    await fetch(`${DB}/tokens/${encodeURIComponent(k)}.json?access_token=${encodeURIComponent(GCP)}`, { method: "DELETE" }).catch(() => {});
+    await fetch(`${DB}/h/q7m2xv9kd4ph/tokens/${encodeURIComponent(k)}.json`, { method: "DELETE" }).catch(() => {});
   }
 
   const ordered = {};
