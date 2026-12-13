@@ -10,7 +10,7 @@ const PROJECT = "harrys-chamber";
 const DB = "https://harrys-chamber-default-rtdb.firebaseio.com";
 const APP = "https://elchwehii.github.io/Movie-Tracker-9.0/";
 const GCP = process.env.GCP_TOKEN;
-const TMDB = process.env.TMDB_TOKEN;
+const TMDB = (process.env.TMDB_TOKEN || "").replace(/^["']|["']$/g, "").trim();
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const ORDER = ["EG","SA","AE","KW","QA","BH","OM","JO","US"];
 
