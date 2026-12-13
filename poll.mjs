@@ -15,7 +15,8 @@ if (!GCP || !TMDB) {
   process.exit(1);
 }
 
-const q = (p) => fetch(`${DB}${p}.json?access_token=${encodeURIComponent(GCP)}`);
+const H = () => ({ Authorization: `Bearer ${GCP}` });
+const q = (p) => fetch(`${DB}${p}.json`, { headers: H() });
 
 async function readTree(path) {
   const r = await q(path);
@@ -24,7 +25,7 @@ async function readTree(path) {
 }
 
 async function deleteToken(key) {
-  await fetch(`${DB}/tokens/${encodeURIComponent(key)}.json?access_token=${encodeURIComponent(GCP)}`, { method: "DELETE" }).catch(() => {});
+  await fetch(`${DB}/tokens/${encodeURIComponent(key)}.json`, { method: "DELETE", headers: H() }).catch(() => {});
 }
 
 function pretty(d) {
