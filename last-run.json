@@ -1,12 +1,17 @@
 {
- "at": "2026-12-13T19:03:01.333Z",
+ "at": "2026-12-13T20:50:17.599Z",
  "watch": 64,
  "tokens": 1,
- "changes": 0,
- "sent": 0,
+ "changes": 1,
+ "sent": 1,
  "failed": 0,
  "noDate": 0,
  "tmdbStatus": 0,
- "fcm": [],
+ "fcm": [
+  {
+   "status": 200,
+   "name": "projects/harrys-chamber/messages/0:1797195017586727%8c2a28238c2a2823"
+  }
+ ],
  "pruned": []
 }
