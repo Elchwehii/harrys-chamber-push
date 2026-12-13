@@ -41,7 +41,7 @@ jobs:
         run: |
           git config user.name "chamber-poller"
           git config user.email "actions@users.noreply.github.com"
-          if ! git diff --quiet -- snapshot.json; then
-            git commit -m "snapshot: $(date -u +%Y-%m-%dT%H:%MZ)" -- snapshot.json
+          if ! git diff --quiet -- snapshot.json last-run.json; then
+            git commit -m "snapshot: $(date -u +%Y-%m-%dT%H:%MZ)" -- snapshot.json last-run.json
             git push
           fi
