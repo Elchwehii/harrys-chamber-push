@@ -108,10 +108,11 @@ const main = async () => {
 
   const next = {};
   const changes = [];
+  let noDate = 0;
   for (const id of ids) {
     const d = await currentDate(id);
     const name = (watch[id].n || "").toString();
-    if (d) next[id] = { n: name, d };
+    if (d) next[id] = { n: name, d }; else noDate++;
     const before = snapshot[id] && snapshot[id].d;
     if (d && before && before !== d) changes.push({ id, name, from: before, to: d });
   }
@@ -144,8 +145,12 @@ const main = async () => {
   for (const k of Object.keys(next).sort()) ordered[k] = next[k];
   await writeFile("snapshot.json", JSON.stringify(ordered, null, 1) + "\n");
 
+  await writeFile(
+    "last-run.json",
+    JSON.stringify({ at: new Date().toISOString(), watch: ids.length, tokens: tokenList.length, changes: changes.length, sent, failed, noDate }, null, 1) + "\n"
+  );
   console.log(
-    `summary: watch=${ids.length} tokens=${tokenList.length} changes=${changes.length} sent=${sent} failed=${failed}` +
+    `summary: watch=${ids.length} tokens=${tokenList.length} changes=${changes.length} sent=${sent} failed=${failed} noDate=${noDate}` +
       (changes.length ? ` ids=${changes.map((c) => c.id).join(",")}` : "")
   );
 };
