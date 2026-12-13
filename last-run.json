@@ -1,16 +1,24 @@
 {
- "at": "2026-12-13T15:53:00.683Z",
+ "at": "2026-12-13T17:59:41.687Z",
  "watch": 64,
- "tokens": 1,
+ "tokens": 3,
  "changes": 1,
- "sent": 1,
- "failed": 0,
+ "sent": 2,
+ "failed": 1,
  "noDate": 0,
  "tmdbStatus": 0,
  "fcm": [
   {
    "status": 200,
-   "name": "projects/harrys-chamber/messages/7baca05d-ef7a-4892-ae03-470558a4b41e"
+   "name": "projects/harrys-chamber/messages/0:1797184781380235%8c2a28238c2a2823"
+  },
+  {
+   "status": 200,
+   "name": "projects/harrys-chamber/messages/0:1797184781482811%8c2a28238c2a2823"
+  },
+  {
+   "status": 404,
+   "error": "{\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"Device unregistered.\",\n    \"status\": \"NOT_FOUND\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.firebase.fcm.v1.FcmError\",\n     "
   }
  ]
 }
