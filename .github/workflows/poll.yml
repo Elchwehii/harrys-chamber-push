@@ -31,6 +31,9 @@ jobs:
         with:
           node-version: 20
 
+      - name: Install firebase-admin
+        run: npm install firebase-admin@12 --no-save --no-audit --no-fund
+
       - name: Poll
         env:
           GCP_TOKEN: ${{ steps.auth.outputs.access_token }}
