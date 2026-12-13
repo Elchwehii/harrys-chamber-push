@@ -1,0 +1,46 @@
+name: Date change poller
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: poller
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/625761179650/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: firebase-adminsdk-fbsvc@harrys-chamber.iam.gserviceaccount.com
+          token_format: access_token
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Poll
+        env:
+          GCP_TOKEN: ${{ steps.auth.outputs.access_token }}
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+        run: node poll.mjs
+
+      - name: Save snapshot
+        run: |
+          git config user.name "chamber-poller"
+          git config user.email "actions@users.noreply.github.com"
+          if ! git diff --quiet -- snapshot.json; then
+            git commit -m "snapshot: $(date -u +%Y-%m-%dT%H:%MZ)" -- snapshot.json
+            git push
+          fi
