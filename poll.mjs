@@ -119,6 +119,7 @@ const main = async () => {
   }
 
   let sent = 0, failed = 0;
+  const fcmLog = [];
   const dead = [];
   for (const c of changes) {
     for (const t of tokenList) {
@@ -130,9 +131,11 @@ const main = async () => {
           name = JSON.parse(res.text).name || "";
         } catch (e) {}
         console.log(`fcm ${res.status} ${name}`);
+        fcmLog.push({ status: res.status, name });
       } else {
         failed++;
         console.log(`fcm ${res.status} ${res.text.slice(0, 200)}`);
+        fcmLog.push({ status: res.status, error: res.text.slice(0, 200) });
         if (res.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(res.text)) dead.push(t.key);
       }
     }
@@ -148,7 +151,7 @@ const main = async () => {
 
   await writeFile(
     "last-run.json",
-    JSON.stringify({ at: new Date().toISOString(), watch: ids.length, tokens: tokenList.length, changes: changes.length, sent, failed, noDate, tmdbStatus }, null, 1) + "\n"
+    JSON.stringify({ at: new Date().toISOString(), watch: ids.length, tokens: tokenList.length, changes: changes.length, sent, failed, noDate, tmdbStatus, fcm: fcmLog }, null, 1) + "\n"
   );
   console.log(
     `summary: watch=${ids.length} tokens=${tokenList.length} changes=${changes.length} sent=${sent} failed=${failed} noDate=${noDate}` +
