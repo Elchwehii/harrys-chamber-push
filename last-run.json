@@ -1,12 +1,57 @@
 {
- "at": "2027-01-02T06:47:29.187Z",
+ "at": "2027-01-02T07:18:06.192Z",
  "watch": 64,
  "tokens": 7,
- "changes": 0,
- "sent": 0,
- "failed": 0,
+ "changes": 1,
+ "sent": 4,
+ "failed": 3,
  "noDate": 0,
  "tmdbStatus": 0,
- "fcm": [],
- "pruned": []
+ "fcm": [
+  {
+   "status": 404,
+   "error": "{\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"NotRegistered\",\n    \"status\": \"NOT_FOUND\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.firebase.fcm.v1.FcmError\",\n        \"err"
+  },
+  {
+   "status": 200,
+   "name": "projects/harrys-chamber/messages/0:1798874285408861%8c2a28238c2a2823"
+  },
+  {
+   "status": 200,
+   "name": "projects/harrys-chamber/messages/0:1798874285496068%3a609d3e3a609d3e"
+  },
+  {
+   "status": 404,
+   "error": "{\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"NotRegistered\",\n    \"status\": \"NOT_FOUND\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.firebase.fcm.v1.FcmError\",\n        \"err"
+  },
+  {
+   "status": 404,
+   "error": "{\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"NotRegistered\",\n    \"status\": \"NOT_FOUND\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.firebase.fcm.v1.FcmError\",\n        \"err"
+  },
+  {
+   "status": 200,
+   "name": "projects/harrys-chamber/messages/0:1798874285734858%3a609d3e3a609d3e"
+  },
+  {
+   "status": 200,
+   "name": "projects/harrys-chamber/messages/0:1798874285821657%3a609d3e3a609d3e"
+  }
+ ],
+ "pruned": [
+  {
+   "key": "1a2708274da",
+   "ok": false,
+   "status": 401
+  },
+  {
+   "key": "dTJzF-D-SIWRiFq87nQU2B:APA91bGeVKEzZmUY6lJ2sdNLsKKvvo0a28b-1lcb36gD1ewaspiF8-xByWIeWBW56ZZsmnKPv7lXniPwJW0pqULDe0b8VrOYc0lKzHKiE4b2zZbBULqoE34",
+   "ok": false,
+   "status": 401
+  },
+  {
+   "key": "d_rtj198REOiu9nutqF5LC:APA91bGktjthI5gO0fyaHxElK1_q0_HwH-KrL3FIPtisU9l1fjzAk6WUBUjdC-MN8fKbBeynyxa1X04mStpQn7GpUEpvoIruWTdkkgpVfAwjfx9Htf-9AHs",
+   "ok": false,
+   "status": 401
+  }
+ ]
 }
